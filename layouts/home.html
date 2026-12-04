@@ -1,0 +1,38 @@
+{{ define "main" }}
+<canvas id="sky" data-mode="home" data-warp="{{ site.Params.warpDuration | default 1100 }}" aria-hidden="true"></canvas>
+
+{{/*
+  The stars are real links, placed in %, so the sky also works as a plain link list.
+  data-links lists the other stars whose pages this star's page links to, found in the
+  page's rendered content. The sky draws a constellation line between two stars when
+  either page links to the other (ADR-0004).
+*/}}
+{{- $stars := partial "stars.html" . }}
+<nav class="sky" aria-label="Site">
+  {{- range $s := $stars }}
+    {{- $links := slice }}
+    {{- with site.GetPage (strings.TrimSuffix "/" $s.url) }}
+      {{- $html := string .Content }}
+      {{- range $o := $stars }}
+        {{- if ne $o.name $s.name }}
+          {{- $path := strings.TrimSuffix "/" ($o.url | relURL) }}
+          {{- $pattern := printf `href="?(https?://[^/"\s>]+)?%s/?["\s>#]` $path }}
+          {{- if findRE $pattern $html 1 }}
+            {{- $links = $links | append (lower $o.name) }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  <a class="star" href="{{ $s.url | relURL }}" data-name="{{ $s.name }}" data-mag="{{ $s.mag | default 1 }}"
+     {{- with $links }} data-links="{{ delimit . " " }}"{{ end }}
+     style="{{ printf "left:%v%%;top:%v%%;--c:%s" $s.x $s.y $s.color | safeCSS }}">
+    <span class="label">{{ $s.name }}{{ with $s.type }}<span class="type">{{ . }}</span>{{ end }}</span>
+  </a>
+  {{- end }}
+</nav>
+
+<main class="hero">
+  <h1>{{ site.Params.heroName | default site.Title }}</h1>
+  {{ with site.Params.tagline }}<p>{{ . }}</p>{{ end }}
+</main>
+{{ end }}

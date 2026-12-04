@@ -1,0 +1,69 @@
+baseURL = "https://example.com/"
+title = "Amato Novurbano"
+locale = "en-us"
+theme = "hugo-theme-starfield"
+
+# Class-based code highlighting, so the theme's Tokyo Night styles apply.
+[markup.highlight]
+  noClasses = false
+
+# Blog posts are flat files named YYYY-MM-DD-title.md. The date comes from the file name,
+# and the rest of the name becomes the URL: 2026-11-23-my-post.md -> /blog/my-post/
+[frontmatter]
+  date = [':filename', ':default']
+
+[params]
+  description = "Personal site of Amato Novurbano."
+  heroName = "Amato Novurbano"
+  # Placeholder tagline; change it any time.
+  tagline = "Inĝeniero. Al la steloj."
+  # Length of the warp transition in milliseconds.
+  warpDuration = 1100
+
+# The main pages, as Hugo's standard main menu. Each entry is a star on the home sky.
+# Its params place it: x and y are percentages of the screen; colour follows a real
+# stellar type; mag sets the brightness (about 0.8 to 1.5); type is the hover line.
+# Leave any of them out and the theme fills it in.
+[[menus.main]]
+  name = 'Blog'
+  pageRef = '/blog'
+  weight = 10
+  [menus.main.params]
+    color = '#9bb0ff'
+    x = 62
+    y = 34
+    mag = 1.4
+    type = 'B · blue-white, like Rigel'
+
+[[menus.main]]
+  name = 'About'
+  pageRef = '/about'
+  weight = 20
+  [menus.main.params]
+    color = '#fff4ea'
+    x = 31
+    y = 27
+    mag = 1.05
+    type = 'G · yellow-white, like the Sun'
+
+[[menus.main]]
+  name = 'Resume'
+  pageRef = '/resume'
+  weight = 30
+  [menus.main.params]
+    color = '#ffd2a1'
+    x = 42
+    y = 60
+    mag = 1.0
+    type = 'K · orange, like Arcturus'
+
+[[menus.main]]
+  name = 'Now'
+  pageRef = '/now'
+  weight = 40
+  [menus.main.params]
+    color = '#ffcc6f'
+    x = 80
+    y = 63
+    mag = 0.95
+    type = 'M · red-orange, like Antares'

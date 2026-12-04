@@ -1,0 +1,60 @@
+{{- /*
+  The stars of the home sky: one per main page. Returns a slice of dicts with
+  name, url, color, mag, x, y and type.
+
+  Where the stars come from, in order:
+  1. The main menu (menus.main), Hugo's standard place for a site's main pages.
+     Each entry's own params can place and colour its star:
+       [[menus.main]]
+         name = 'About'
+         pageRef = '/about'
+         weight = 20
+         [menus.main.params]
+           color = '#fff4ea'
+           x = 31
+           y = 27
+           mag = 1.05
+           type = 'G · yellow-white, like the Sun'
+  2. Otherwise the top-level sections and pages (unlisted pages are already left out by Hugo).
+
+  Any value a star doesn't set is filled in: positions follow a sunflower pattern around
+  a point right of centre, clear of the hero text in the lower left, and colours cycle
+  through the four stellar types. The pattern is fixed, so the sky is the same on every visit.
+  URLs are returned without the base path; the templates add it with relURL.
+  Use it as: partial "stars.html" .
+*/ -}}
+{{- $base := "/" | relURL -}}
+{{- $items := slice -}}
+{{- with site.Menus.main -}}
+  {{- range . -}}
+    {{- $items = $items | append (dict "name" .Name "url" .URL "p" .Params) -}}
+  {{- end -}}
+{{- else -}}
+  {{- range site.Home.Pages -}}
+    {{- $items = $items | append (dict "name" (partial "page-title.html" .) "url" .RelPermalink "p" dict) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $colors := slice "#9bb0ff" "#fff4ea" "#ffd2a1" "#ffcc6f" -}}
+{{- $types := slice "B · blue-white" "G · yellow-white" "K · orange" "M · red-orange" -}}
+{{- $n := len $items -}}
+{{- $stars := slice -}}
+{{- range $i, $it := $items -}}
+  {{- $p := $it.p | default dict -}}
+  {{- $url := $it.url -}}
+  {{- if and (ne $base "/") (hasPrefix $url $base) -}}
+    {{- $url = printf "/%s" (strings.TrimPrefix $base $url) -}}
+  {{- end -}}
+  {{- $r := math.Sqrt (div (add $i 0.5) $n) -}}
+  {{- $a := mul $i 2.39996 -}}
+  {{- $k := mod $i 4 -}}
+  {{- $x := $p.x | default (add 58 (mul 30 $r (math.Cos $a)) | math.Round) -}}
+  {{- $y := $p.y | default (add 40 (mul 25 $r (math.Sin $a)) | math.Round) -}}
+  {{- $color := $p.color | default (index $colors $k) -}}
+  {{- $type := $p.type | default (cond (isset $p "color") "" (index $types $k)) -}}
+  {{- $mag := $p.mag | default (sub 1.35 (mul 0.06 (math.Min $i 6))) -}}
+  {{- $stars = $stars | append (dict
+        "name" $it.name "url" $url "color" $color "type" $type
+        "mag" $mag "x" $x "y" $y) -}}
+{{- end -}}
+{{- return $stars -}}

@@ -1,0 +1,10 @@
+{{ with resources.Get "starfield/js/sky.js" }}
+  {{ $js := . | minify | fingerprint }}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+{{ end }}
+{{- if partial "post-sky.html" . }}
+{{ with resources.Get "starfield/js/blog-sky.js" }}
+  {{ $js := . | minify | fingerprint }}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+{{ end }}
+{{- end }}

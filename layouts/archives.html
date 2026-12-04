@@ -1,0 +1,43 @@
+{{- /*
+  Archives: every post, grouped by year, newest first.
+
+  The common Hugo theme convention: a site adds a page with  layout = 'archives'
+  (usually content/archives.md, with nothing but front matter) and the theme fills it in.
+  - By default it lists the pages in the site's main sections (Hugo's mainSections;
+    when a site doesn't set it, Hugo uses the section with the most pages).
+  - showAllPagesInArchive = true in [params] lists every page instead. Same name as
+    in other themes, so an existing setting carries over.
+  - The archive page itself is never listed. Unlisted pages (build = { list = 'never' })
+    are already left out of every page collection by Hugo.
+  - The page's own description and text appear above the list.
+*/ -}}
+{{ define "main" }}
+{{- $pages := where site.RegularPages "Type" "in" site.MainSections }}
+{{- if site.Params.showAllPagesInArchive }}
+  {{- $pages = site.RegularPages }}
+{{- end }}
+{{- $pages = where $pages "RelPermalink" "!=" .RelPermalink }}  {{- /* never list itself */}}
+
+{{ with partial "page-title.html" . }}<h1>{{ . }}</h1>{{ end }}
+{{ with .Description }}<p class="meta">{{ . }}</p>{{ end }}
+{{ .Content }}
+
+{{- if $pages }}
+<p class="archive-count">{{ len $pages }} {{ cond (eq (len $pages) 1) "entry" "entries" }}</p>
+{{- range $pages.GroupByDate "2006" }}
+<section class="archive-year" aria-labelledby="year-{{ .Key }}">
+  <h2 id="year-{{ .Key }}">{{ .Key }} <span class="archive-n">{{ len .Pages }}</span></h2>
+  <ol class="archive-list">
+    {{- range .Pages }}
+    <li>
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format "Jan 2" }}</time>
+      <a href="{{ .RelPermalink }}">{{ partial "page-title.html" . }}</a>
+    </li>
+    {{- end }}
+  </ol>
+</section>
+{{- end }}
+{{- else }}
+<p>Nothing here yet.</p>
+{{- end }}
+{{ end }}

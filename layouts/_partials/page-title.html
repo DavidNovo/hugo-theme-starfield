@@ -1,0 +1,13 @@
+{{- /*
+  A page's display title. Falls back to a name made from the file or folder when the
+  page has no title: content/archives.md becomes "Archives", content/my-notes/_index.md
+  becomes "My Notes". Returns an empty string only when there is nothing to go on.
+  Use it as: partial "page-title.html" .
+*/ -}}
+{{- $t := .Title -}}
+{{- if not $t -}}
+  {{- with .File -}}
+    {{- $t = .ContentBaseName | humanize | title -}}
+  {{- end -}}
+{{- end -}}
+{{- return $t -}}

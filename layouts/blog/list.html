@@ -1,0 +1,60 @@
+{{ define "main" }}
+{{- /*
+  The Blog sky. Each post is a star; blog-sky.js groups the stars into constellations by
+  shared tags and draws a line between two posts when either links to the other.
+  The dated list below is the same content as plain HTML: it is what screen readers, search
+  engines and visitors without JavaScript get, and it is one click away for everyone else.
+*/}}
+{{- $posts := .RegularPages.ByDate.Reverse }}
+
+{{- /* Links between posts, found in each post's rendered content (as for the home sky). */}}
+{{- $urls := slice }}
+{{- range $posts }}{{ $urls = $urls | append .RelPermalink }}{{ end }}
+{{- $data := slice }}
+{{- range $p := $posts }}
+  {{- $links := slice }}
+  {{- range findRESubmatch `href="([^"]*)"` (string $p.Content) }}
+    {{- $u := index . 1 | replaceRE `^https?://[^/]+` "" | replaceRE `[#?].*$` "" }}
+    {{- if and $u (not (hasSuffix $u "/")) }}{{ $u = print $u "/" }}{{ end }}
+    {{- if and (in $urls $u) (ne $u $p.RelPermalink) (not (in $links $u)) }}
+      {{- $links = $links | append $u }}
+    {{- end }}
+  {{- end }}
+  {{- $tags := slice }}
+  {{- range $p.GetTerms "tags" }}{{ $tags = $tags | append .LinkTitle }}{{ end }}
+  {{- $data = $data | append (dict "title" (partial "page-title.html" $p) "url" $p.RelPermalink "date" ($p.Date.Format "2006-01-02") "tags" $tags "links" $links) }}
+{{- end }}
+
+<canvas id="sky" data-mode="posts" data-warp="{{ site.Params.warpDuration | default 1100 }}" aria-hidden="true"></canvas>
+<nav class="post-stars" id="post-stars" aria-label="{{ partial "page-title.html" . }} posts as stars"></nav>
+<div class="sky-tip" id="sky-tip" aria-hidden="true"></div>
+<div class="sky-zoom" role="group" aria-label="Zoom">
+  <button class="sky-btn" type="button" data-zoom="in" aria-label="Zoom in">+</button>
+  <button class="sky-btn" type="button" data-zoom="out" aria-label="Zoom out">−</button>
+  <button class="sky-btn" type="button" data-zoom="fit">Fit</button>
+</div>
+<p class="sky-hint">Drag to pan · scroll to zoom · / to find · Esc back to the sky</p>
+
+<section class="panel post-index" id="list" aria-labelledby="list-title">
+  <h1 id="list-title">{{ partial "page-title.html" . }}</h1>
+  {{ .Content }}
+  <ol class="post-list">
+    {{- range $posts }}
+    <li>
+      <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_medium" }}</time>
+      <a href="{{ .RelPermalink }}">{{ partial "page-title.html" . }}</a>
+      {{ with .Description | default (.Summary | plainify | truncate 180) }}<p>{{ . }}</p>{{ end }}
+      {{- with .GetTerms "tags" }}
+      <p class="tags">{{ range . }}<a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a> {{ end }}</p>
+      {{- end }}
+    </li>
+    {{- end }}
+  </ol>
+  {{- if not $posts }}<p>No posts yet.</p>{{ end }}
+  {{- with partial "archive-page.html" . }}
+  <p class="post-index-more"><a href="{{ .RelPermalink }}">Full archive, by year</a></p>
+  {{- end }}
+</section>
+
+<script type="application/json" id="post-data">{{ $data | jsonify | safeJS }}</script>
+{{ end }}

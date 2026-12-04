@@ -1,0 +1,62 @@
+{{- /*
+  HUD layout (ADR-0005). Use it on a page with  layout = 'hud'  in its front matter.
+  - Title and description become the heading and the short brief panel.
+  - The site's stars become the menu; this page's entry is the crimson selection.
+  - The page content goes in the large detail panel.
+  - Optional front matter  portrait = '/images/....jpg'  (with portraitAlt) shows a
+    personnel-record card with that photo in place of the star emblem.
+  - Optional front matter  plate = ['line one', 'line two']  sets the info plate;
+    it defaults to the hero name and tagline.
+*/ -}}
+{{ define "main" }}
+{{- $here := .RelPermalink }}
+{{- $color := "" }}
+{{- $stars := partial "stars.html" . }}
+{{- range $stars }}{{ if eq (.url | relURL) $here }}{{ $color = .color }}{{ end }}{{ end }}
+<section class="hud-col">
+  <h1 class="hud-title">{{ partial "page-title.html" . }}</h1>
+  {{ with .Description }}<div class="hud-panel hud-panel--brief">{{ . }}</div>{{ end }}
+
+  <nav aria-label="Site pages">
+    <ul class="hud-list">
+      {{- range $stars }}
+        {{- $u := .url | relURL }}
+      <li><a href="{{ $u }}"{{ if eq $u $here }} class="is-selected" aria-current="page"{{ end }}>{{ .name }}</a></li>
+      {{- end }}
+    </ul>
+  </nav>
+
+  <div class="hud-panel hud-panel--detail">
+    <div class="hud-prose" tabindex="0" role="region" aria-label="{{ partial "page-title.html" . }} text">{{ .Content }}</div>
+    <div class="hud-scroll" aria-hidden="true"><span class="hud-scroll-thumb"></span></div>
+  </div>
+
+  <ul class="hud-keys">
+    <li class="hud-key"><kbd>Tab</kbd> Move</li>
+    <li class="hud-key"><kbd>Enter</kbd> Open</li>
+    {{- /* Esc / Back to the sky is in the HUD header (_partials/skybar.html). */}}
+  </ul>
+</section>
+
+<aside class="hud-side" aria-label="Profile">
+  {{- with .Params.portrait }}
+  {{- /* Optional  portrait = '/images/....jpg'  (and portraitAlt): a personnel-record card
+       in place of the star emblem. */}}
+  <figure class="hud-id"{{ with $color }} style="{{ printf "--c:%s" . | safeCSS }}"{{ end }}>
+    <figcaption class="hud-id-head">Personnel record</figcaption>
+    <img src="{{ . | relURL }}" alt="{{ $.Params.portraitAlt | default "Portrait" }}" width="480" height="600" decoding="async">
+    <span class="hud-id-code" aria-hidden="true"></span>
+  </figure>
+  {{- else }}
+  <div class="hud-emblem" aria-hidden="true"{{ with $color }} style="{{ printf "--c:%s" . | safeCSS }}"{{ end }}></div>
+  {{- end }}
+  <div class="hud-plate">
+    {{- with .Params.plate }}
+      {{- range . }}<p>{{ . }}</p>{{ end }}
+    {{- else }}
+      <p>{{ site.Params.heroName | default site.Title }}</p>
+      {{ with site.Params.tagline }}<p>{{ . }}</p>{{ end }}
+    {{- end }}
+  </div>
+</aside>
+{{ end }}

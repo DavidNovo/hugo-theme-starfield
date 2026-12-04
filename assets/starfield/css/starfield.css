@@ -1,0 +1,528 @@
+/*
+  Starfield theme stylesheet.
+  Colour tokens and readability rules: docs/adr/0002-colour-tokens-and-readability.md
+  Code highlighting lives in syntax.css (ADR-0003).
+
+  Everything here sits in cascade layers, so a site's own assets/css/custom.css
+  (which is not layered) always wins, whatever its selector specificity.
+*/
+@layer starfield.tokens, starfield.base, starfield.sky, starfield.page, starfield.posts, starfield.syntax, starfield.hud, starfield.motion;
+
+/* ---------------------------------------------------------------- tokens */
+@layer starfield.tokens {
+  :root {
+    color-scheme: dark;
+
+    /* Neutral scale: navy-tinted, defined in OKLCH so lightness steps are even.
+       Contrast ratios are against --space-900, the lightest surface text sits on. */
+    --space-975: oklch(13% 0.02 280);     /* code blocks: a shade darker than the page */
+    --space-950: oklch(14.5% 0.022 285);  /* page and sky background */
+    --space-925: oklch(17.5% 0.032 280);  /* panel, lower edge */
+    --space-900: oklch(21.5% 0.045 275);  /* panel, upper edge */
+    --space-800: oklch(33% 0.05 270);     /* borders and dividers: decoration only, never text */
+    --space-400: oklch(74% 0.03 285);     /* secondary text: 7.6:1 */
+    --space-50:  oklch(95% 0.022 290);    /* primary text: 15.1:1 */
+    --accent:    oklch(85% 0.11 222);     /* links and focus: 11.4:1 */
+
+    /* Roles: override these in custom.css rather than the scale above. */
+    --color-bg: var(--space-950);
+    --color-surface: var(--space-900);
+    --color-surface-low: var(--space-925);
+    --color-border: var(--space-800);
+    --color-code-bg: var(--space-975);
+    --color-table-line: color-mix(in oklch, var(--accent) 35%, transparent);  /* decoration only */
+    --color-text: var(--space-50);
+    --color-text-muted: var(--space-400);
+    --color-link: var(--accent);
+    --color-focus: var(--accent);
+    --sky-star: var(--space-50);          /* background stars drawn on the canvas */
+    --sky-line: var(--space-400);         /* lines between stars whose pages link to each other (drawn with transparency) */
+    /* Blog sky: constellation colours in order (hex only, read by the canvas), and loose stars. */
+    --sky-constellations: #9bb0ff, #ffd2a1, #ff9f7a, #a8e6d9, #cad7ff, #ffcc6f;
+    --sky-loose: #e6e4f5;
+
+    --font-stack: "Exo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;   /* text */
+    --font-display: "Michroma", "Eurostile", "Microgramma", system-ui, sans-serif;  /* titles, labels */
+    --mono-stack: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --page-width: 44rem;
+  }
+}
+
+/* ------------------------------------------------------------------ base */
+@layer starfield.base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-stack);
+  }
+
+  h1, h2, h3, h4 { text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+
+  a { color: var(--color-link); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}
+
+/* ------------------------------------------------------------------- sky */
+@layer starfield.sky {
+  body.sky-home {
+    height: 100vh;     /* fallback */
+    height: 100dvh;    /* excludes mobile browser bars */
+    overflow: hidden;
+  }
+
+  #sky {
+    position: fixed;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  nav.sky {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+
+  .star {
+    position: absolute;
+    translate: -50% -50%;
+    inline-size: 64px;
+    block-size: 64px;
+    border-radius: 50%;
+    color: var(--color-text);
+    text-decoration: none;
+
+    &:focus-visible { outline-offset: 0; }
+
+    & .label {
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: calc(100% - 4px);
+      translate: -50% 0;
+      white-space: nowrap;
+      pointer-events: none;
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: opacity .25s;
+      /* the sky is busy: a halo in the background colour keeps labels readable */
+      text-shadow: 0 0 10px var(--color-bg), 0 0 4px var(--color-bg), 0 0 2px var(--color-bg);
+    }
+
+    & .type {
+      display: block;
+      margin-block-start: 2px;
+      font-family: var(--font-stack);
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-transform: none;
+      color: var(--color-text-muted);
+      opacity: 0;
+      transition: opacity .25s;
+    }
+
+    /* Names are always shown; the star type appears on hover and focus. */
+    &:hover .type,
+    &:focus-visible .type {
+      opacity: 1;
+    }
+  }
+
+  /* No JavaScript: no canvas, so draw a simple dot and show the star types too. */
+  html.no-js .star {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 50%;
+      inset-block-start: 50%;
+      inline-size: 8px;
+      block-size: 8px;
+      translate: -50% -50%;
+      border-radius: 50%;
+      background: var(--c);
+      box-shadow: 0 0 12px 3px color-mix(in oklch, var(--c) 70%, transparent);
+    }
+    & .type { opacity: 1; }
+  }
+
+  @media (max-width: 600px) {
+    .star .type { display: none; }
+  }
+
+  .hero {
+    position: fixed;
+    z-index: 1;
+    inset-inline-start: clamp(1.5rem, 5vw, 4rem);
+    inset-block-end: clamp(1.5rem, 7dvh, 4.5rem);
+    pointer-events: none;
+    transition: opacity .3s;
+    text-shadow: 0 0 12px var(--color-bg);
+
+    & h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.5rem, 3.6vw, 2.6rem);
+      letter-spacing: .01em;
+    }
+    & p {
+      margin: .35rem 0 0;
+      color: var(--color-text-muted);
+      font-size: clamp(.95rem, 1.6vw, 1.1rem);
+    }
+  }
+
+  /* Hide words while warping (a transition, not a dimmed text colour). */
+  body.warping :is(.hero, .star .label) { opacity: 0 !important; }
+}
+
+/* ----------------------------------------------------------- inner pages */
+@layer starfield.page {
+  body.sky-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The sky bar (the HUD header) is styled in hud.css. */
+
+  /* Long text always sits on this solid panel, never straight on the sky. */
+  .panel {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    inline-size: min(var(--page-width), 100% - 2rem);
+    margin-block: clamp(1.5rem, 6dvh, 4rem);
+    margin-inline: auto;
+    padding: clamp(1.25rem, 3vw, 2.25rem);
+    border: 1px solid var(--color-border);
+    border-radius: 3px 18px 3px 3px;
+    background: linear-gradient(180deg, var(--color-surface), var(--color-surface-low));
+    line-height: 1.65;
+    overflow-wrap: break-word;  /* long URLs and names wrap instead of widening the page */
+    animation: panel-in .5s ease-out;
+
+    & h1 {
+      margin-block-start: 0;
+      font-family: var(--font-display); font-weight: 400;
+      font-size: clamp(1.5rem, 3vw, 2.1rem); letter-spacing: .01em;
+    }
+    & :is(h2, h3) {
+      font-family: var(--font-display); font-weight: 400;
+      font-size: 1.05rem; letter-spacing: .06em;
+      margin-block: 2rem .6rem;
+    }
+    & h3 { font-size: .92rem; }
+    & img { max-inline-size: 100%; block-size: auto; }
+
+    & code {
+      font-family: var(--mono-stack);
+      font-size: .9em;
+      background: color-mix(in oklch, var(--color-link) 10%, transparent);
+      padding: .1em .3em;
+      border-radius: 3px;
+    }
+    & pre {
+      overflow-x: auto;
+      padding: 1rem;
+      border-radius: 4px;
+      /* Code blocks with no language get the same panel as highlighted ones. */
+      background: var(--color-code-bg);
+      color: var(--color-text);
+      & code { background: none; padding: 0; }
+    }
+    & blockquote {
+      margin-block: 1rem;
+      margin-inline: 0;
+      padding-inline-start: 1rem;
+      border-inline-start: 2px solid var(--color-border);
+      color: var(--color-text-muted);
+    }
+    & .meta {
+      color: var(--color-text-muted);
+      font-size: .85rem;
+      margin-block-start: -.5rem;
+    }
+  }
+
+  /* Tables (wrapped by _markup/render-table.html): a HUD grid with thin cyan lines.
+     Shared by the plain panel and the HUD layout's content panel. */
+  :is(.panel, .hud-prose) .table-wrap {
+    overflow-x: auto;
+    margin-block: 1.25rem;
+    border: 1px solid var(--color-table-line);
+    border-radius: 3px;
+
+    &:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+
+    /* At least as wide as the panel; a wider table keeps its cells on one line and
+       scrolls sideways inside the wrapper instead of squeezing every column. */
+    & table {
+      inline-size: max-content;
+      min-inline-size: 100%;
+      overflow-wrap: normal;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+    }
+    & :is(th, td) {
+      padding: .55rem .9rem;
+      text-align: start;
+      vertical-align: top;
+      border-inline-start: 1px solid var(--color-table-line);
+      border-block-start: 1px solid var(--color-table-line);
+    }
+    & :is(th, td):first-child { border-inline-start: 0; }
+    & thead th {
+      border-block-start: 0;
+      border-block-end: 2px solid var(--color-link);
+      background: color-mix(in oklch, var(--color-link) 8%, transparent);
+      font-family: var(--font-display); font-weight: 400;
+      font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--color-link);
+      white-space: nowrap;
+    }
+    & thead + tbody tr:first-child td { border-block-start: 0; }
+  }
+
+  @keyframes panel-in {
+    from { opacity: 0; translate: 0 8px; }
+    to   { opacity: 1; translate: 0 0; }
+  }
+
+  .post-list {
+    list-style: none;
+    padding: 0;
+    margin-block: 1.5rem 0;
+
+    & li { padding-block: .9rem; border-block-start: 1px solid var(--color-border); }
+    & time {
+      display: block;
+      color: var(--color-text-muted);
+      font-size: .8rem;
+      letter-spacing: .04em;
+    }
+    & a { font-size: 1.1rem; }
+    & p { margin-block: .3rem 0; color: var(--color-text-muted); }
+  }
+
+  /* Archives (layouts/archives.html): years as headings, one line per entry. */
+  .archive-count { color: var(--color-text-muted); font-size: .85rem; margin-block: -.5rem 0; }
+  .archive-year {
+    & h2 {
+      display: flex; align-items: baseline; gap: .6rem;
+      padding-block-end: .35rem;
+      border-block-end: 1px solid var(--color-table-line);
+    }
+    & .archive-n {
+      font-family: var(--font-stack); font-size: .8rem; letter-spacing: 0;
+      color: var(--color-text-muted);
+    }
+  }
+  .archive-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    & li {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr);
+      gap: 1rem;
+      align-items: baseline;
+      padding-block: .35rem;
+    }
+    & time {
+      color: var(--color-text-muted);
+      font-size: .85rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+  }
+
+  /* The link to the archive under the Blog's dated list. */
+  .post-index-more {
+    margin-block: 1.25rem 0;
+    padding-block-start: .9rem;
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .site-footer {
+    position: relative;
+    z-index: 1;
+    margin-block-start: auto;
+    padding: 1.5rem 1rem 2rem;
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: .8rem;
+
+    & a { color: var(--color-text-muted); }
+  }
+
+  /* Colour fade carried over from the warp on the home page. */
+  .arrive {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    animation: arrive-fade .55s ease-out forwards;
+  }
+
+  @keyframes arrive-fade {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+  }
+}
+
+/* ------------------------------------------------------------- blog sky */
+/* The blog section's list page: posts as stars (blog-sky.js), with the dated list as fallback. */
+@layer starfield.posts {
+  html.js body.sky-posts {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  body.sky-posts .posts-main { display: block; }
+
+  /* Without JavaScript: no sky, just the dated list on a panel. */
+  html.no-js body.sky-posts :is(#sky, .post-stars, .sky-zoom, .sky-hint, .sky-tools) { display: none; }
+
+  html.js body.sky-posts {
+    & #sky { cursor: grab; touch-action: none; }
+    & #sky.is-panning { cursor: grabbing; }
+
+    /* The dated list opens over the sky. */
+    & .post-index {
+      position: fixed;
+      inset: 5.5rem 0 auto 0;
+      max-block-size: calc(100dvh - 7rem);
+      margin-block: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      display: none;
+      z-index: 2;
+    }
+    &.show-list .post-index { display: block; }
+    &.show-list :is(.sky-zoom, .sky-hint, .sky-tip) { display: none; }
+  }
+
+  /* The find box, count and buttons are styled with the HUD header in hud.css. */
+
+  /* The stars are real links, placed over the canvas by blog-sky.js. */
+  .post-stars {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .post-star {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 28px;
+    block-size: 28px;
+    margin: -14px 0 0 -14px;
+    border-radius: 50%;
+    pointer-events: auto;
+
+    &:focus-visible { outline-offset: 0; }
+  }
+  .constellation-name {
+    position: absolute;
+    inset: 0 auto auto 0;
+    white-space: nowrap;
+    pointer-events: none;
+    font-family: var(--font-display);
+    font-size: .78rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--c);
+    text-shadow: 0 0 10px var(--color-bg), 0 0 4px var(--color-bg), 0 0 2px var(--color-bg);
+    transition: opacity .25s;
+
+    & small {
+      display: block;
+      margin-block-start: 3px;
+      text-align: center;
+      font-family: var(--font-stack);
+      font-size: .7rem;
+      letter-spacing: .06em;
+      text-transform: none;
+      color: var(--color-text-muted);
+    }
+  }
+  body.has-query .constellation-name { opacity: .45; }
+
+  /* Hover card for a post: solid panel, so the text never sits on the busy sky. */
+  .sky-tip {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 4;
+    max-inline-size: 17rem;
+    padding: .55rem .75rem;
+    border: 1px solid var(--color-border);
+    border-inline-start: 2px solid var(--c, var(--color-link));
+    border-radius: 2px 10px 2px 2px;
+    background: linear-gradient(var(--color-surface), var(--color-surface-low));
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .15s;
+
+    &.on { opacity: 1; }
+    & b { display: block; font-weight: 600; line-height: 1.3; }
+    & span { display: block; margin-block-start: .2rem; color: var(--color-text-muted); font-size: .8rem; }
+  }
+
+  .sky-zoom {
+    position: fixed;
+    z-index: 3;
+    inset-inline-end: clamp(1rem, 4vw, 3rem);
+    inset-block-end: 1.2rem;
+    display: flex;
+    gap: .35rem;
+  }
+  .sky-hint {
+    position: fixed;
+    z-index: 3;
+    inset-inline-start: clamp(1rem, 4vw, 3rem);
+    inset-block-end: 1.2rem;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: .78rem;
+    text-shadow: 0 0 8px var(--color-bg);
+  }
+
+  .post-list .tags {
+    font-size: .8rem;
+    & a { color: var(--color-text-muted); font-size: inherit; }
+  }
+
+  body.warping :is(.constellation-name, .skybar, .sky-zoom, .sky-hint, .sky-tip) { opacity: 0 !important; transition: opacity .2s; }
+
+  @media (max-width: 640px) {
+    .sky-tools { flex-basis: 100%; }
+    .sky-find { flex: 1; inline-size: auto; min-inline-size: 0; }
+    .sky-count { min-inline-size: 0; }
+    .sky-hint { display: none; }
+    html.js body.sky-posts .post-index { inset-block-start: 8.5rem; max-block-size: calc(100dvh - 10rem); }
+  }
+}
+
+/* ---------------------------------------------------------------- motion */
+@layer starfield.motion {
+  @media (prefers-reduced-motion: reduce) {
+    .star .label, .hero, .constellation-name, .sky-tip { transition: none; }
+    .panel { animation: none; }
+  }
+}

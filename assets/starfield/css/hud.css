@@ -1,0 +1,481 @@
+/*
+  HUD layout: a sci-fi console look for pages with  layout = 'hud'  (ADR-0005).
+  Uses the site fonts (--font-display: Michroma, --font-stack: Exo 2), which are
+  self-hosted in static/fonts and declared in layouts/_partials/head.html.
+
+  Components:
+    .hud-screen          page backdrop (deep blue, out-of-focus lights)
+    .hud-title           squared display heading
+    .hud-panel           translucent panel with one swept corner
+      --brief / --detail
+    .hud-scroll          slim scroll track with a round thumb (decoration)
+    .hud-list            menu; current item is .is-selected / [aria-current="page"]
+    .hud-plate           centred info plate in a tech frame
+    .hud-emblem          the page's star, drawn with rings
+    .hud-keys, .hud-key  key hints
+    .skybar              the HUD header on every page but the home sky
+*/
+@layer starfield.hud {
+  :root {
+    --hud-bg-deep:   oklch(16% 0.06 262);
+    --hud-bg-mid:    oklch(28% 0.09 258);
+    --hud-ink:       oklch(96% 0.015 240);
+    --hud-ink-muted: oklch(84% 0.04 235);
+    --hud-cyan:      oklch(86% 0.1 215);
+    --hud-edge:      oklch(80% 0.09 225 / 0.55);
+    --hud-fill-top:  oklch(45% 0.12 255 / 0.62);
+    --hud-fill-bot:  oklch(24% 0.08 260 / 0.72);
+    --hud-red:       oklch(46% 0.19 27);
+    --hud-red-deep:  oklch(32% 0.15 25);
+    --hud-red-edge:  oklch(64% 0.22 28);
+    --hud-gold:      oklch(91% 0.14 90);
+    --hud-display: var(--font-display);
+    --hud-text: var(--font-stack);
+    --hud-swoop: 34px;
+  }
+
+  /* ---- backdrop ---- */
+  body.hud-screen {
+    color: var(--hud-ink);
+    font-family: var(--hud-text);
+    background:
+      radial-gradient(circle at 18% 22%, oklch(60% 0.12 240 / .14) 0 3rem, transparent 3.2rem),
+      radial-gradient(circle at 64% 78%, oklch(60% 0.12 240 / .10) 0 5rem, transparent 5.3rem),
+      radial-gradient(circle at 88% 15%, oklch(60% 0.12 240 / .10) 0 4rem, transparent 4.2rem),
+      radial-gradient(ellipse at 70% 40%, var(--hud-bg-mid), transparent 65%),
+      linear-gradient(160deg, var(--hud-bg-mid), var(--hud-bg-deep) 70%) fixed;
+    background-color: var(--hud-bg-deep);
+
+    & .site-footer, & .site-footer a { color: var(--hud-ink-muted); }
+  }
+
+  .hud-main {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    gap: 2rem 3rem;
+    align-items: start;
+    inline-size: min(78rem, 100%);
+    margin-inline: auto;
+    padding: clamp(1.5rem, 5vw, 4rem);
+  }
+  /* minmax(0, 1fr): let wide content (tables, code) scroll inside its panel instead of widening the column. */
+  .hud-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+  .hud-side {
+    display: grid; justify-items: center; align-content: end; gap: 1.5rem;
+    align-self: stretch; min-block-size: 60dvh;
+  }
+  @media (max-width: 860px) {
+    .hud-main { grid-template-columns: minmax(0, 1fr); }
+    .hud-side { min-block-size: auto; align-content: start; }
+  }
+
+  /* ---- title ---- */
+  .hud-title {
+    margin: 0 0 .35rem;
+    font-family: var(--hud-display);
+    font-weight: 400;
+    font-size: clamp(1.6rem, 3.2vw, 2.6rem);
+    letter-spacing: .02em;
+    text-shadow: 0 0 18px oklch(80% 0.1 230 / .35);
+  }
+
+  /* ---- panels ---- */
+  .hud-panel {
+    position: relative;
+    padding: 1rem 1.25rem 1.1rem;
+    background:
+      linear-gradient(180deg, oklch(70% 0.1 230 / .22) 0 2px, transparent 2px 100%),
+      linear-gradient(180deg, var(--hud-fill-top), var(--hud-fill-bot));
+    border: 1.5px solid var(--hud-edge);
+    border-radius: 6px 6px var(--hud-swoop) 6px;
+    box-shadow: inset 0 0 22px oklch(70% 0.12 235 / .18), 0 0 18px oklch(60% 0.12 240 / .18);
+    line-height: 1.55;
+    font-size: clamp(1rem, 1.5vw, 1.15rem);
+  }
+  .hud-panel--brief { border-radius: 4px var(--hud-swoop) 4px 4px; }
+  .hud-panel--detail { padding-inline-end: 3.25rem; min-block-size: 12rem; }
+
+  /* page content inside a panel */
+  .hud-prose {
+    overflow-wrap: break-word;  /* long URLs and names wrap instead of widening the page */
+    & > :first-child { margin-block-start: 0; }
+    & > :last-child { margin-block-end: 0; }
+    & :is(h2, h3) {
+      font-family: var(--hud-display); font-weight: 400;
+      font-size: 1rem; letter-spacing: .08em; text-transform: uppercase;
+      color: var(--hud-cyan); margin-block: 1.4rem .4rem;
+    }
+    & a { color: var(--hud-cyan); }
+    & ul { padding-inline-start: 1.2rem; }
+    /* Code blocks: same panel as on plain pages, and long lines scroll inside the block. */
+    & pre {
+      overflow-x: auto;
+      padding: 1rem;
+      border-radius: 4px;
+      background: var(--color-code-bg);
+      color: var(--color-text);
+      & code { background: none; padding: 0; }
+    }
+  }
+
+  /* The detail panel scrolls its text inside a fixed height. The native scrollbar is
+     hidden and replaced by the red track; wheel, touch and keyboard scrolling are native. */
+  .hud-panel--detail .hud-prose {
+    max-block-size: clamp(14rem, 48dvh, 32rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    &:focus-visible { outline: 2px solid var(--hud-cyan); outline-offset: 6px; border-radius: 2px; }
+  }
+  /* fade the last lines while there is more to read */
+  .hud-panel--detail.is-scrollable:not(.at-end) .hud-prose {
+    mask-image: linear-gradient(#000 calc(100% - 2.5rem), transparent);
+  }
+
+  .hud-scroll {
+    position: absolute; inset-block: 1rem; inset-inline-end: .55rem;
+    inline-size: 1.7rem;                                   /* wide enough to grab */
+    cursor: pointer; touch-action: none;
+    &::before {                                            /* the track line */
+      content: ""; position: absolute; inset-block: 0; inset-inline-start: 50%; inline-size: 2px;
+      translate: -50% 0;
+      background: linear-gradient(var(--hud-red-edge), oklch(64% 0.22 28 / .25));
+    }
+  }
+  .hud-scroll-thumb {
+    position: absolute; inset-inline-start: 50%;
+    inset-block-start: calc(var(--p, 0) * (100% - 1.5rem));
+    translate: -50% 0; inline-size: 1.5rem; block-size: 1.5rem; border-radius: 50%;
+    border: 2px solid var(--hud-red-edge);
+    background: radial-gradient(circle, var(--hud-red-deep) 55%, transparent 56%);
+    box-shadow: 0 0 10px oklch(64% 0.22 28 / .6);
+    cursor: grab;
+  }
+  .hud-scroll.is-dragging .hud-scroll-thumb { cursor: grabbing; box-shadow: 0 0 16px oklch(64% 0.22 28 / .9); }
+  /* nothing to scroll (short text, or the stacked phone layout): no track */
+  .hud-panel--detail:not(.is-scrollable) .hud-scroll { display: none; }
+
+  @media (max-width: 860px) {
+    .hud-panel--detail .hud-prose { max-block-size: none; overflow: visible; }
+    .hud-panel--detail { padding-inline-end: 1.25rem; }
+  }
+
+  /* ---- menu list with a crimson selection blade ---- */
+  .hud-list {
+    list-style: none; margin: .4rem 0; padding: 0;
+    font-size: clamp(1.1rem, 2vw, 1.5rem);
+    & a {
+      display: block; padding: .16em .55rem;
+      color: var(--hud-ink); text-decoration: none;
+      border: 1.5px solid transparent;
+      /* blade: flat top that sweeps down at the right-hand end */
+      border-radius: 2px 3.5rem 2px 2px / 2px 100% 2px 2px;
+    }
+    & a:hover, & a:focus-visible {
+      background: oklch(50% 0.1 240 / .28); border-color: var(--hud-edge); outline: none;
+    }
+    & .is-selected, & [aria-current="page"] {
+      color: var(--hud-gold);
+      background:
+        linear-gradient(180deg, oklch(72% 0.2 30 / .55) 0 1px, transparent 1px),
+        linear-gradient(90deg, var(--hud-red), var(--hud-red) 70%, var(--hud-red-deep));
+      border-color: var(--hud-red-edge);
+      box-shadow: 0 0 14px oklch(55% 0.22 28 / .55), inset 0 -6px 12px oklch(20% 0.1 25 / .45);
+    }
+    & [aria-current="page"]:focus-visible { outline: 2px solid var(--hud-gold); outline-offset: 2px; }
+  }
+
+  /* ---- the page's star, in rings ---- */
+  .hud-emblem {
+    inline-size: min(18rem, 70%); aspect-ratio: 1; border-radius: 50%;
+    background:
+      radial-gradient(circle, #fff 0 3px, color-mix(in oklch, var(--c, var(--hud-cyan)) 90%, transparent) 4px,
+                      color-mix(in oklch, var(--c, var(--hud-cyan)) 35%, transparent) 14px, transparent 60px),
+      repeating-radial-gradient(circle, transparent 0 36px, oklch(80% 0.09 225 / .22) 37px 38px);
+    filter: drop-shadow(0 0 20px color-mix(in oklch, var(--c, var(--hud-cyan)) 40%, transparent));
+  }
+
+  /* ---- personnel-record card (front matter: portrait) ---- */
+  .hud-id {
+    position: relative;
+    margin: 0;
+    inline-size: min(17rem, 80%);
+    padding: 2.1rem .75rem 1.6rem;
+    background: linear-gradient(180deg, oklch(30% 0.08 250 / .7), oklch(20% 0.07 255 / .85));
+    border: 1.5px solid var(--hud-edge);
+    border-radius: 4px 1.6rem 4px 4px;
+    box-shadow: 0 0 20px color-mix(in oklch, var(--c, var(--hud-cyan)) 25%, transparent),
+                inset 0 0 18px oklch(60% 0.12 230 / .12);
+    & img {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      border: 1px solid var(--hud-edge);
+      border-radius: 2px;
+      filter: saturate(.85) contrast(1.03);
+    }
+  }
+  .hud-id-head {
+    position: absolute; inset-block-start: .55rem; inset-inline: .8rem;
+    display: flex; align-items: center; gap: .5rem;
+    color: var(--hud-cyan);
+    font-family: var(--hud-display);
+    font-size: .62rem; letter-spacing: .14em; text-transform: uppercase;
+    &::before {
+      content: ""; inline-size: .5rem; block-size: .5rem; border-radius: 50%;
+      background: var(--c, var(--hud-cyan));
+      box-shadow: 0 0 8px var(--c, var(--hud-cyan));
+    }
+  }
+  .hud-id-code {
+    position: absolute; inset-block-end: .55rem; inset-inline: .8rem; block-size: .55rem;
+    background: repeating-linear-gradient(90deg,
+      var(--hud-edge) 0 2px, transparent 2px 4px, var(--hud-edge) 4px 5px, transparent 5px 8px,
+      var(--hud-edge) 8px 11px, transparent 11px 13px);
+  }
+
+  /* ---- info plate ---- */
+  .hud-plate {
+    position: relative;
+    inline-size: min(26rem, 100%);
+    padding: 1.6rem 1.5rem 1.4rem;
+    text-align: center;
+    color: var(--hud-cyan);
+    font-size: clamp(1rem, 1.6vw, 1.25rem);
+    line-height: 1.45;
+    background: linear-gradient(180deg, oklch(30% 0.08 250 / .7), oklch(20% 0.07 255 / .85));
+    border: 1.5px solid var(--hud-edge);
+    border-radius: 4px;
+    box-shadow: 0 0 20px oklch(60% 0.12 230 / .2), inset 0 0 18px oklch(60% 0.12 230 / .12);
+    text-shadow: 0 0 10px oklch(80% 0.1 215 / .45);
+    & p { margin: 0; }
+    &::before {
+      content: ""; position: absolute; inset-block-start: .45rem; inset-inline: 1rem; block-size: .45rem;
+      background:
+        radial-gradient(circle at .35rem 50%, var(--hud-cyan) 0 .22rem, transparent .26rem) no-repeat,
+        repeating-linear-gradient(90deg, var(--hud-edge) 0 .9rem, transparent .9rem 1.2rem) 60% 0 / 30% 100% no-repeat,
+        linear-gradient(var(--hud-edge), var(--hud-edge)) 2rem 50% / 35% 1px no-repeat;
+    }
+    &::after {
+      content: ""; position: absolute; inset-block-end: .4rem; inset-inline-start: 50%; translate: -50% 0;
+      inline-size: 5.5rem; block-size: .5rem;
+      background: repeating-linear-gradient(90deg, var(--hud-edge) 0 .7rem, transparent .7rem 1rem);
+    }
+  }
+
+  /* ---- key hints ---- */
+  .hud-keys {
+    display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: .25rem 0 0; padding: 0; list-style: none;
+    font-size: clamp(.95rem, 1.5vw, 1.1rem);
+  }
+  .hud-key {
+    display: inline-flex; align-items: center; gap: .5rem;
+    & a { display: inline-flex; align-items: center; gap: .5rem; color: var(--hud-ink); text-decoration: none; }
+    & a:hover { color: var(--hud-cyan); }
+    & kbd {
+      display: inline-grid; place-items: center;
+      min-inline-size: 1.9rem; block-size: 1.9rem; padding-inline: .4rem;
+      border-radius: 999px; border: 2px solid var(--hud-cyan);
+      font: 600 .75rem var(--hud-text); color: var(--hud-ink);
+      background: radial-gradient(circle, oklch(40% 0.1 245), oklch(24% 0.08 255));
+      box-shadow: 0 0 8px oklch(80% 0.1 215 / .45);
+    }
+    & kbd.is-back { border-color: var(--hud-red-edge); box-shadow: 0 0 8px oklch(64% 0.22 28 / .6); }
+  }
+
+  body.hud-screen :focus-visible { outline-color: var(--hud-cyan); }
+
+  /* ================================================================ HUD header
+     The sky bar on every page except the home sky (layouts/_partials/skybar.html):
+     Esc / Back to the sky, a squared title plate, the page's star colour (--c) as the
+     accent, and on the Blog sky the find box and the Dated list button. */
+  .skybar {
+    --c: var(--hud-cyan);
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem 1.25rem;
+    margin: .75rem clamp(.75rem, 3vw, 2rem) 0;
+    padding: .5rem .9rem .5rem .6rem;
+    color: var(--hud-ink);
+    font-family: var(--hud-text);
+    background:
+      linear-gradient(180deg, oklch(70% 0.1 230 / .22) 0 2px, transparent 2px 100%),
+      linear-gradient(180deg, var(--hud-fill-top), var(--hud-fill-bot));
+    border: 1.5px solid var(--hud-edge);
+    border-radius: 4px 4px var(--hud-swoop) 4px;
+    box-shadow: inset 0 0 18px oklch(70% 0.12 235 / .16), 0 0 16px oklch(60% 0.12 240 / .16);
+    backdrop-filter: blur(6px);
+
+    /* the star's colour runs along the lower edge */
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 1rem;
+      inset-block-end: -1.5px;
+      inline-size: min(40%, 22rem);
+      block-size: 2px;
+      background: linear-gradient(90deg, var(--c), transparent);
+      box-shadow: 0 0 8px var(--c);
+      pointer-events: none;
+    }
+
+    & a { color: inherit; text-decoration: none; }
+    & :focus-visible { outline: 2px solid var(--hud-cyan); outline-offset: 3px; }
+  }
+
+  /* Esc / Back to the sky: the same swept blade as the HUD menu, crimson when chosen */
+  .skybar-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .22rem 1.4rem .22rem .3rem;
+    font-size: 1rem;
+    white-space: nowrap;
+    border: 1.5px solid var(--hud-edge);
+    border-radius: 2px 1.8rem 2px 2px / 2px 100% 2px 2px;
+    background:
+      linear-gradient(180deg, oklch(70% 0.1 230 / .25) 0 1px, transparent 1px),
+      linear-gradient(180deg, var(--hud-fill-top), var(--hud-fill-bot));
+    box-shadow: inset 0 0 10px oklch(70% 0.12 235 / .2);
+
+    & kbd {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: 2.1rem;
+      block-size: 1.9rem;
+      padding-inline: .4rem;
+      border-radius: 999px;
+      border: 2px solid var(--hud-red-edge);
+      font: 600 .72rem var(--hud-text);
+      color: var(--hud-ink);
+      background: radial-gradient(circle, oklch(40% 0.1 245), oklch(24% 0.08 255));
+      box-shadow: 0 0 8px oklch(64% 0.22 28 / .6);
+    }
+    &:hover, &:focus-visible {
+      color: var(--hud-gold);
+      background:
+        linear-gradient(180deg, oklch(72% 0.2 30 / .55) 0 1px, transparent 1px),
+        linear-gradient(90deg, var(--hud-red), var(--hud-red) 70%, var(--hud-red-deep));
+      border-color: var(--hud-red-edge);
+      box-shadow: 0 0 14px oklch(55% 0.22 28 / .55), inset 0 -6px 12px oklch(20% 0.1 25 / .45);
+    }
+    &:focus-visible { outline: 2px solid var(--hud-gold); outline-offset: 2px; }
+  }
+
+  /* the squared title plate */
+  .skybar-plate {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    padding: .35rem .9rem .35rem .7rem;
+    background: linear-gradient(180deg, oklch(30% 0.08 250 / .7), oklch(20% 0.07 255 / .85));
+    border: 1.5px solid var(--hud-edge);
+    border-inline-start: 3px solid var(--c);
+    border-radius: 2px;
+    font-family: var(--hud-display);
+    font-size: .8rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+
+    & .dot {
+      flex: none;
+      inline-size: 9px;
+      block-size: 9px;
+      border-radius: 50%;
+      background: var(--c);
+      box-shadow: 0 0 10px 2px color-mix(in oklch, var(--c) 60%, transparent);
+    }
+    & a { color: var(--hud-ink-muted); }
+    & a:hover, & a:focus-visible { color: var(--hud-cyan); }
+    & .sep { color: var(--hud-ink-muted); }
+    & .here {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--hud-gold);
+      text-shadow: 0 0 10px oklch(91% 0.14 90 / .35);
+    }
+  }
+
+  /* Blog sky tools, in the header */
+  .sky-tools {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-inline-start: auto;
+  }
+  .sky-find {
+    inline-size: 14rem;
+    padding: .42rem .7rem;
+    color: var(--hud-ink);
+    font: inherit;
+    font-size: .95rem;
+    background: oklch(18% 0.06 255 / .85);
+    border: 1.5px solid var(--hud-edge);
+    border-radius: 2px;
+    box-shadow: inset 0 0 10px oklch(60% 0.12 235 / .15);
+
+    &::placeholder { color: var(--hud-ink-muted); }
+    &:focus-visible { outline: 2px solid var(--hud-cyan); outline-offset: 2px; }
+  }
+  .sky-count { min-inline-size: 4.5rem; color: var(--hud-ink-muted); font-size: .85rem; }
+
+  /* buttons: the menu blade, crimson when switched on. Also used for links, such as Archive. */
+  a.sky-btn { display: inline-block; text-decoration: none; }
+  .sky-btn {
+    min-inline-size: 2.3rem;
+    padding: .38rem .9rem;
+    color: var(--hud-ink);
+    font-family: var(--hud-display);
+    font-size: .68rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--hud-fill-top), var(--hud-fill-bot));
+    border: 1.5px solid var(--hud-edge);
+    border-radius: 2px 1.4rem 2px 2px / 2px 100% 2px 2px;
+
+    &:hover { background: oklch(50% 0.1 240 / .45); }
+    &:focus-visible { outline: 2px solid var(--hud-cyan); outline-offset: 2px; }
+    &[aria-expanded="true"] {
+      color: var(--hud-gold);
+      background:
+        linear-gradient(180deg, oklch(72% 0.2 30 / .55) 0 1px, transparent 1px),
+        linear-gradient(90deg, var(--hud-red), var(--hud-red) 70%, var(--hud-red-deep));
+      border-color: var(--hud-red-edge);
+      box-shadow: 0 0 12px oklch(55% 0.22 28 / .5);
+    }
+  }
+
+  /* The Blog sky keeps its header fixed over the canvas. */
+  html.js body.sky-posts .skybar {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+  }
+
+  /* Touch screens and narrow windows: no Esc key, shorter label. */
+  @media (max-width: 640px), (pointer: coarse) {
+    .skybar-back kbd { display: none; }
+    .skybar-back { padding-inline-start: .7rem; }
+    .skybar-back::before { content: "◂"; color: var(--hud-red-edge); }
+  }
+  @media (max-width: 640px) {
+    .skybar-back-label { font-size: 0; }
+    .skybar-back-label::after { content: "Sky"; font-size: 1rem; }
+    /* The tools fit the screen: the find box takes its own row, the buttons share the next. */
+    .sky-tools { flex-basis: 100%; min-inline-size: 0; flex-wrap: wrap; }
+    .sky-find { flex: 1 1 100%; inline-size: auto; min-inline-size: 0; }
+    .sky-count { min-inline-size: 0; }
+    .sky-btn { padding-inline: .6rem; letter-spacing: .06em; }
+  }
+}

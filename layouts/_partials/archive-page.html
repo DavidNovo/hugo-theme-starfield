@@ -1,0 +1,10 @@
+{{- /*
+  The site's archive page: the first page with  layout = 'archives'  (see layouts/archives.html).
+  Returns false when the site has none, so links to it only appear when it exists.
+  Use it as: partial "archive-page.html" .
+*/ -}}
+{{- $archive := false -}}
+{{- with where site.Pages "Layout" "archives" -}}
+  {{- $archive = index . 0 -}}
+{{- end -}}
+{{- return $archive -}}

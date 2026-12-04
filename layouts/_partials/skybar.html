@@ -1,0 +1,43 @@
+{{- /*
+  The HUD header, shown on every page except the home sky.
+  - "Back to the sky" with its Esc key hint (sky.js and blog-sky.js handle the key).
+  - A squared title plate: the star this page belongs to, and for a post the section and the post.
+  - The page's star colour as the accent (--c).
+  - On the Blog sky, the find box and the "Dated list" button.
+*/ -}}
+{{- $color := "" -}}
+{{- $section := false -}}
+{{- $star := false -}}
+{{- range partial "stars.html" . -}}
+  {{- $u := .url | relURL -}}
+  {{- if eq $u $.RelPermalink -}}
+    {{- $color = .color -}}
+    {{- $star = . -}}
+  {{- else if and (ne $u ("/" | relURL)) (hasPrefix $.RelPermalink $u) -}}
+    {{- $color = .color -}}
+    {{- $section = dict "name" .name "url" $u -}}
+  {{- end -}}
+{{- end }}
+<header class="skybar"{{ with $color }} style="{{ printf "--c:%s" . | safeCSS }}"{{ end }}>
+  <a class="skybar-back" href="{{ "/" | relURL }}" data-hud-back>
+    <kbd aria-hidden="true">Esc</kbd><span class="skybar-back-label">Back to the sky</span>
+  </a>
+  <nav class="skybar-plate" aria-label="You are here">
+    <span class="dot" aria-hidden="true"></span>
+    {{- with $section }}
+    <a href="{{ .url }}">{{ .name }}</a><span class="sep" aria-hidden="true">/</span>
+    {{- end }}
+    <span class="here" aria-current="page">{{ with $star }}{{ .name }}{{ else }}{{ partial "page-title.html" $ }}{{ end }}</span>
+  </nav>
+  {{- if partial "post-sky.html" . }}
+  {{- /* Blog sky tools: they need JavaScript, so they are hidden without it. */}}
+  <span class="sky-tools">
+    <input class="sky-find" id="sky-find" type="search" placeholder="Find a post or tag…" autocomplete="off" aria-label="Find a post or tag">
+    <span class="sky-count" id="sky-count" aria-live="polite"></span>
+    <button class="sky-btn" id="sky-list" type="button" aria-expanded="false" aria-controls="list">Dated list</button>
+    {{- with partial "archive-page.html" . }}
+    <a class="sky-btn" href="{{ .RelPermalink }}">Archive</a>
+    {{- end }}
+  </span>
+  {{- end }}
+</header>

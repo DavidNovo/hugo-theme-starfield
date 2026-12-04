@@ -1,0 +1,14 @@
+{{ define "main" }}
+{{ with partial "page-title.html" . }}<h1>{{ . }}</h1>{{ end }}
+{{ .Content }}
+
+<ul class="post-list">
+  {{- range .Pages.ByDate.Reverse }}
+  <li>
+    <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_medium" }}</time>
+    <a href="{{ .RelPermalink }}">{{ partial "page-title.html" . }}</a>
+    {{ with .Description | default (.Summary | plainify | truncate 180) }}<p>{{ . }}</p>{{ end }}
+  </li>
+  {{- end }}
+</ul>
+{{ end }}

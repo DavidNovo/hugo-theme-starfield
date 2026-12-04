@@ -1,0 +1,31 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ with partial "page-title.html" . }}{{ . }} · {{ end }}{{ site.Title }}{{ end }}</title>
+{{ with .Description | default site.Params.description }}<meta name="description" content="{{ . }}">{{ end }}
+<meta name="theme-color" content="#090913">
+{{- /* Unlisted pages use Hugo's build option  build = { list = 'never' } : Hugo already leaves them
+     out of every list, the sitemap and the feeds. Also ask search engines not to index them. */}}
+{{ with .Params.build }}{{ if eq .list "never" }}<meta name="robots" content="noindex, nofollow">{{ end }}{{ end }}
+{{ partial "favicon.html" . }}
+{{ $css := slice (resources.Get "starfield/css/starfield.css") (resources.Get "starfield/css/syntax.css") (resources.Get "starfield/css/hud.css") | resources.Concat "starfield/css/starfield.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- /* Self-hosted fonts (SIL Open Font License, see static/fonts/OFL-*.txt): Exo 2 for text,
+     Michroma for display. Declared here so the URLs follow baseURL. */}}
+<link rel="preload" href="{{ "fonts/exo2-latin-var.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ "fonts/michroma-latin.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Exo 2"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("{{ "fonts/exo2-latin-var.woff2" | relURL }}") format("woff2"); }
+@font-face { font-family: "Michroma"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{ "fonts/michroma-latin.woff2" | relURL }}") format("woff2"); }
+/* Extended Latin (Esperanto's ĉ ĝ ŝ ŭ, and most European languages): downloaded only when a page uses these letters. */
+@font-face { font-family: "Exo 2"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("{{ "fonts/exo2-latin-ext-var.woff2" | relURL }}") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Michroma"; font-style: normal; font-weight: 400; font-display: swap; src: url("{{ "fonts/michroma-latin-ext.woff2" | relURL }}") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+</style>
+{{ with resources.Get "css/custom.css" }}
+  {{ $css := . | minify | fingerprint }}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{ end }}
+{{ with .OutputFormats.Get "rss" }}
+  {{ printf `<link rel=%q type=%q href=%q title=%q>` .Rel .MediaType.Type .Permalink site.Title | safeHTML }}
+{{ end }}
+{{ partial "opengraph.html" . }}
+{{ partial "twitter_cards.html" . }}

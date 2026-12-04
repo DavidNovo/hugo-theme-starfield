@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starfield Theme Test Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,400;0,600;0,700;1,400&family=Michroma&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one long evidence page. A pass/fail scorecard first, then one section per test with its screenshot beside the numbers. */
+:root {
+  --bg: #090913;
+  --panel: #12132a;
+  --panel-2: #191b38;
+  --line: #2b2e57;
+  --text: #eef0fb;
+  --muted: #b4b9d9;
+  --accent: #8fd8ff;
+  --good: #6ee7a0;
+  --warn: #ffd166;
+  --bad: #ff7b7b;
+  --font-display: "Michroma", system-ui, sans-serif;
+  --font-body: "Exo 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+main { max-width: 1040px; margin: 0 auto; padding: 40px 20px 72px; display: flex; flex-direction: column; gap: 44px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.5rem, 4vw, 2.1rem); letter-spacing: .02em; line-height: 1.2; }
+h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+.sub { color: var(--muted); margin-top: 10px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 18px; color: var(--muted); font-size: .9rem; }
+.meta b { color: var(--text); font-weight: 600; }
+
+.scorecard { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.tile.pass { border-left-color: var(--good); }
+.tile.note { border-left-color: var(--warn); }
+.tile.skip { border-left-color: var(--muted); }
+.tile .k { font-size: .85rem; color: var(--muted); }
+.tile .v { font-weight: 700; font-size: 1.05rem; }
+.tile .d { font-size: .86rem; color: var(--muted); }
+
+.pill { display: inline-block; font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; vertical-align: middle; }
+.pill.pass { color: var(--good); }
+.pill.note { color: var(--warn); }
+.pill.fail { color: var(--bad); }
+.pill.skip { color: var(--muted); }
+
+section { display: flex; flex-direction: column; gap: 18px; }
+section > header { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 22px; }
+.row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.row.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 780px) { .row, .row.even { grid-template-columns: minmax(0, 1fr); } }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+figure img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+figcaption { font-size: .86rem; color: var(--muted); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--panel-2); font-weight: 600; color: var(--muted); font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .86em; background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
+ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .86rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border: 2px solid; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+.findings { display: flex; flex-direction: column; gap: 12px; }
+.finding { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: start; }
+.finding .pill { grid-row: 1 / span 2; margin-top: 2px; }
+.finding h3 { font-size: 1rem; }
+.finding p { color: var(--muted); font-size: .92rem; }
+.note-box { border: 1px dashed var(--line); border-radius: 10px; padding: 14px 18px; color: var(--muted); font-size: .92rem; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Starfield theme test report</h1>
+  <p class="sub">Keyboard, reduced motion, no JavaScript, colour contrast and screen reader semantics, run against the theme's example site.</p>
+  <div class="meta">
+    <span><b>Date</b> 1 Dec 2026</span>
+    <span><b>Browser</b> Chrome, headless (Playwright 1.63)</span>
+    <span><b>Automated audit</b> axe-core, WCAG 2.2 AA and best-practice rules</span>
+    <span><b>Pages</b> 13 audited, 11 measured for contrast</span>
+  </div>
+</header>
+
+<section aria-labelledby="score">
+  <h2 id="score">Scorecard</h2>
+  <div class="scorecard">
+    <div class="tile pass"><span class="k">Keyboard only</span><span class="v">Pass</span><span class="d">Every star, button and field reached and operated.</span></div>
+    <div class="tile pass"><span class="k">Reduced motion</span><span class="v">Pass</span><span class="d">Sky holds still. Click goes straight to the page.</span></div>
+    <div class="tile pass"><span class="k">No JavaScript</span><span class="v">Pass</span><span class="d">Stars are links. Blog shows the dated list.</span></div>
+    <div class="tile pass"><span class="k">Text contrast (AA)</span><span class="v">Pass</span><span class="d">435 text runs. Lowest 5.87:1, needs 4.5:1.</span></div>
+    <div class="tile note"><span class="k">Screen reader semantics</span><span class="v">1 open, 3 fixed</span><span class="d">Automated check only. No real screen reader run.</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="kbd">
+  <header>
+    <h2 id="kbd">1. Keyboard only <span class="pill pass">Pass</span></h2>
+    <p>Used Tab, Enter, Esc and the <code>/</code> key with no mouse. Every control took focus in a sensible order and showed a 2 px focus ring.</p>
+  </header>
+  <div class="row even">
+    <figure>
+      <img src="img/home-focus.jpg" alt="The home sky with a cyan focus ring around the About star, its label and star type shown" width="1280" height="800">
+      <figcaption>Home sky, second Tab press. The About star has the ring and shows its type line.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/blog-focus.jpg" alt="The Blog sky with a focus ring on a post star and a tooltip reading Threat-modelling a static site" width="1280" height="800">
+      <figcaption>Blog sky, seventh Tab press. The focused post shows its title, date and tags.</figcaption>
+    </figure>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Check</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td>Home tab order</td><td>Blog, About, Resume, Now, then focus leaves the page. All four stars are real links.</td></tr>
+        <tr><td>Enter on a star</td><td>Warps, then loads the page. The address had not changed 0.3 s after Enter, and the page had loaded by the end of the warp.</td></tr>
+        <tr><td>Blog tab order</td><td>Back to the sky, find box, Dated list, Archive, then the 15 posts newest first.</td></tr>
+        <tr><td><code>/</code> on the Blog sky</td><td>Moves focus to the find box. Esc clears it and stays on the Blog.</td></tr>
+        <tr><td>Dated list button</td><td>Enter opens the list and sets <code>aria-expanded="true"</code>.</td></tr>
+        <tr><td>Esc on inner pages</td><td>Returns to the home sky on all 6 pages tried: About, Now, Resume, a post, and both stress-test pages.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="rm">
+  <header>
+    <h2 id="rm">2. Reduced motion <span class="pill pass">Pass</span></h2>
+    <p>Loaded the home page with <code>prefers-reduced-motion: reduce</code> and with no preference, and compared two screenshots taken 1.5 s apart. Yellow marks pixels that changed.</p>
+  </header>
+  <div class="row even">
+    <figure>
+      <img src="img/diff-normal.png" alt="Dark image with many small yellow dots where the sky changed between two frames" width="1280" height="800">
+      <figcaption><b>No preference:</b> 3,859 pixels changed. The sky drifts and the lines pulse.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/diff-reduced.png" alt="Completely dark image, no changes between two frames" width="1280" height="800">
+      <figcaption><b>Reduced motion:</b> 0 pixels changed. The sky holds still.</figcaption>
+    </figure>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Click on a star</th><th class="num">Time to load the page</th></tr></thead>
+      <tbody>
+        <tr><td>Normal motion (warp plays)</td><td class="num">1.26 s</td></tr>
+        <tr><td>Reduced motion</td><td class="num">0.12 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="nojs">
+  <header>
+    <h2 id="nojs">3. No JavaScript <span class="pill pass">Pass</span></h2>
+    <p>Turned JavaScript off in the browser. The stars are ordinary links, so navigation still works, and the Blog falls back to its dated list.</p>
+  </header>
+  <div class="row even">
+    <figure>
+      <img src="img/nojs-home.jpg" alt="The home sky with JavaScript off: four labelled stars and the name heading, no animation" width="1280" height="800">
+      <figcaption>Home with JavaScript off. All 4 stars visible. Clicking About loaded <code>/about/</code>.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/nojs-blog.jpg" alt="The Blog page with JavaScript off, showing the dated list of posts with dates, titles and tags" width="1280" height="800">
+      <figcaption>Blog with JavaScript off. The dated list shows all 15 post links.</figcaption>
+    </figure>
+  </div>
+  <p>About, a post and Resume each loaded with a heading and a visible back link.</p>
+</section>
+
+<section aria-labelledby="ct">
+  <header>
+    <h2 id="ct">4. Text contrast <span class="pill pass">Pass</span></h2>
+    <p>axe could not judge many elements because the backgrounds are gradients, pseudo-elements or the canvas sky. So I measured directly: each page was screenshotted with its text hidden, and the text colour was compared against every background pixel under each text run. The figure is the worst 5% of pixels.</p>
+  </header>
+  <div class="legend" aria-label="Legend">
+    <span><i style="border-color:#46dc78"></i>7:1 or better</span>
+    <span><i style="border-color:#ffd23c"></i>4.5:1 to 7:1 (passes AA)</span>
+    <span><i style="border-color:#ff4646"></i>below AA (none found)</span>
+  </div>
+  <div class="row even">
+    <figure><img src="img/contrast-home.jpg" alt="Home sky with green boxes around each text run" width="1280" height="800"><figcaption>Home. Lowest 8.57:1.</figcaption></figure>
+    <figure><img src="img/contrast-blog.jpg" alt="Blog sky with green boxes around the header and labels" width="1280" height="800"><figcaption>Blog sky. Lowest 7.55:1.</figcaption></figure>
+    <figure><img src="img/contrast-about.jpg" alt="HUD About page with green and yellow boxes around text, portrait hidden" width="1280" height="848"><figcaption>About (HUD layout). Lowest 5.87:1, the highlighted menu item on red. Portrait hidden here.</figcaption></figure>
+    <figure><img src="img/contrast-post.jpg" alt="A blog post page with green boxes around text" width="1280" height="900"><figcaption>Blog post. Lowest 7.71:1.</figcaption></figure>
+  </div>
+  <figure>
+    <img src="img/contrast-hud.jpg" alt="The HUD stress-test page with every text run boxed in green" width="1280" height="900">
+    <figcaption>HUD stress-test page, scroll panel expanded so all 138 text runs could be measured. Lowest 6.5:1.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Page</th><th class="num">Text runs</th><th class="num">Below AA</th></tr></thead>
+      <tbody>
+        <tr><td>Home</td><td class="num">6</td><td class="num">0</td></tr>
+        <tr><td>About</td><td class="num">21</td><td class="num">0</td></tr>
+        <tr><td>Now</td><td class="num">11</td><td class="num">0</td></tr>
+        <tr><td>Resume</td><td class="num">16</td><td class="num">0</td></tr>
+        <tr><td>Blog</td><td class="num">15</td><td class="num">0</td></tr>
+        <tr><td>A blog post</td><td class="num">29</td><td class="num">0</td></tr>
+        <tr><td>Archives</td><td class="num">43</td><td class="num">0</td></tr>
+        <tr><td>Tag page (AI)</td><td class="num">19</td><td class="num">0</td></tr>
+        <tr><td>Stress test</td><td class="num">127</td><td class="num">0</td></tr>
+        <tr><td>Stress test (HUD)</td><td class="num">138</td><td class="num">0</td></tr>
+        <tr><td>404</td><td class="num">10</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note-box">One correction along the way: my first pass flagged "Fifth level" on the HUD stress page at 3.0:1. That was a measuring error, because the text sat below the visible edge of the scroll panel. With the panel expanded it measures well above 4.5:1.</div>
+</section>
+
+<section aria-labelledby="sr">
+  <header>
+    <h2 id="sr">5. Screen reader semantics <span class="pill note">1 open, 3 fixed</span></h2>
+    <p>axe-core ran on 13 pages. 9 had no violations. The accessibility tree reads sensibly: a labelled "Site" navigation with four links on the home page, and on the Blog a banner, a "Blog posts as stars" navigation, and each post star named with its title, date and tags. This is not the same as listening with VoiceOver or NVDA, which I did not do.</p>
+    <p><b>Update:</b> the first three findings were fixed in the theme, and the same 13 pages were audited again on a fresh Hugo build. Only the task-list checkbox finding remains. It comes from Hugo's markdown output.</p>
+  </header>
+  <div class="findings">
+    <div class="finding"><span class="pill pass">Fixed</span><h3>Empty tooltip element on the Blog sky</h3><p><code>&lt;div class="sky-tip" role="tooltip"&gt;</code> is in the page with no text until a star is hovered. axe rule <code>aria-tooltip-name</code>. Hide it from the accessibility tree until it has content.</p></div>
+    <div class="finding"><span class="pill pass">Fixed</span><h3>Every table wrapper is labelled "Table"</h3><p>The table render hook wraps tables in <code>role="region" aria-label="Table"</code>. A page with several tables gets several identical landmarks (<code>landmark-unique</code>). Seen on both stress-test pages.</p></div>
+    <div class="finding"><span class="pill pass">Fixed</span><h3>Home heading sits outside any landmark</h3><p>The name and tagline on the home sky are not inside a landmark (<code>region</code>, a best-practice rule). Wrapping them in <code>&lt;main&gt;</code> would fix it.</p></div>
+    <div class="finding"><span class="pill note">Content</span><h3>Task-list checkboxes have no label</h3><p>Hugo's default markdown output for <code>- [x]</code> items. Flagged critical by axe, but it only appears on the stress-test pages, not in the theme's own layouts.</p></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Page</th><th>axe violations, before the fixes</th></tr></thead>
+      <tbody>
+        <tr><td>Home</td><td>1 moderate (heading not in a landmark)</td></tr>
+        <tr><td>Blog</td><td>1 serious (empty tooltip)</td></tr>
+        <tr><td>Stress test, Stress test (HUD)</td><td>2 each (task-list checkboxes, duplicate table landmarks)</td></tr>
+        <tr><td>About, Now, Resume, 2 posts, Archives, Tags, Tag AI, 404</td><td>None</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="gaps">
+  <header>
+    <h2 id="gaps">Not covered</h2>
+  </header>
+  <ul>
+    <li>A real screen reader (VoiceOver, NVDA, TalkBack).</li>
+    <li>Safari and Firefox, touch input and phone-sized screens. Only desktop Chrome at 1280 by 800.</li>
+    <li>Pan and zoom on the Blog sky by keyboard. The +, minus and Fit buttons exist but I did not tab to them.</li>
+    <li>Contrast during animation. Contrast was measured on still frames, and hover-only states were not measured.</li>
+    <li>Esc with JavaScript off. The code handles Esc in script, but the header still shows the Esc hint. I did not test that case.</li>
+    <li>The build tested is the example site's existing <code>public/</code> folder, made by <code>hugo server</code>, so it includes a livereload script that was not used here.</li>
+  </ul>
+</section>
+
+</main>
+</body>
+</html>

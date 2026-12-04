@@ -1,0 +1,7 @@
+{{ define "main" }}
+<article>
+  <h1>{{ partial "page-title.html" . }}</h1>
+  <p class="meta"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date | time.Format ":date_medium" }}</time></p>
+  {{ .Content }}
+</article>
+{{ end }}

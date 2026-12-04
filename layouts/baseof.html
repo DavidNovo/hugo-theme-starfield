@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Locale | default "en" }}" class="no-js">
+<head>
+  {{- partial "head.html" . }}
+  {{- partial "header.html" . }}
+</head>
+{{- $hud := eq .Layout "hud" }}
+{{- $postSky := partial "post-sky.html" . }}
+<body class="{{ if .IsHome }}sky-home{{ else if $postSky }}sky-posts{{ else }}sky-page{{ end }}{{ if $hud }} hud-screen{{ end }}">
+  <script>document.documentElement.classList.replace("no-js", "js");</script>
+  {{- if $hud }}
+  {{- /* HUD pages (ADR-0005): own backdrop, the HUD header, no sky canvas */}}
+  {{ partial "skybar.html" . }}
+  <main class="hud-main">
+  {{- else if $postSky }}
+  {{- /* The Blog sky: posts as stars. The template draws its own canvas and the dated list. */}}
+  {{ partial "skybar.html" . }}
+  <main class="posts-main">
+  {{- else if not .IsHome }}
+  <canvas id="sky" data-mode="backdrop" aria-hidden="true"></canvas>
+  {{ partial "skybar.html" . }}
+  <main class="panel">
+  {{- end }}
+  {{- block "main" . }}{{ end }}
+  {{- if not .IsHome }}
+  </main>
+  {{- if not $postSky }}
+  {{ partial "footer.html" . }}
+  {{- end }}
+  {{- end }}
+  {{ partial "scripts.html" . }}
+</body>
+</html>
