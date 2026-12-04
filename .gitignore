@@ -1,0 +1,7 @@
+exampleSite/public/
+exampleSite/resources/
+.hugo_build.lock
+.DS_Store
+
+# IDE generated files
+.idea

@@ -1,0 +1,12 @@
+name = "Starfield"
+license = "MIT"
+licenselink = "https://github.com/DavidNovo/hugo-theme-starfield/blob/main/LICENSE"
+description = "A personal-site theme where the home page is an animated night sky and each main page is a clickable star."
+homepage = "https://github.com/DavidNovo/hugo-theme-starfield"
+tags = ["personal", "blog", "dark", "minimal", "animation", "canvas", "accessible"]
+features = ["starfield navigation", "warp transition", "reduced-motion support", "no-JS fallback"]
+min_version = "0.158.0"
+
+[author]
+  name = "David Novogrodsky"
+  homepage = "https://github.com/DavidNovo"
