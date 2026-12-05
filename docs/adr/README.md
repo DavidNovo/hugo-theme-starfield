@@ -14,3 +14,4 @@ Each record is a numbered Markdown file, `NNNN-short-title.md`, using the format
 | [0006](0006-flat-blog-posts-and-shared-images.md) | Blog posts are flat, date-first files; pictures go in a shared folder | Accepted | 2026-11-23 |
 | [0007](0007-stars-come-from-the-main-menu.md) | The home sky's stars come from Hugo's main menu | Accepted | 2026-12-01 |
 | [0008](0008-unlisted-pages-use-hugo-build-options.md) | Unlisted pages use Hugo's build options, not a theme flag | Accepted | 2026-12-01 |
+| [0009](0009-block-ai-training-crawlers-by-default.md) | The theme blocks AI-training crawlers by default, with a static robots.txt | Accepted | 2026-12-04 |

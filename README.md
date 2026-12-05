@@ -13,6 +13,7 @@ A personal-site theme where the home page is an animated night sky. Each main pa
 - **Readable:** every text colour meets WCAG AA contrast, code highlighting included.
 - **A Blog sky:** the Blog page is a second sky where each post is a star, grouped into constellations by shared tags. The dated list is one click away.
 - **Blog ready:** post pages, RSS, Open Graph and Twitter cards.
+- **Private by default:** a `robots.txt` blocks AI-training crawlers, with no setup. Search engines and AI search tools are still allowed. See [Blocking AI-training crawlers](#blocking-ai-training-crawlers).
 
 ## Installation
 
@@ -151,6 +152,20 @@ build = { list = 'never' }
 Hugo then leaves the page out of every page collection: the Blog list and sky, the archive, tag pages, its sitemap and its RSS feeds. The theme adds `<meta name="robots" content="noindex, nofollow">` to the page, so search engines leave it out of results. See [ADR-0008](docs/adr/0008-unlisted-pages-use-hugo-build-options.md).
 
 Unlisted is not secret: the page is still published, and anyone with its URL can read it. To keep a post off the site entirely, leave it as `draft = true`.
+
+### Blocking AI-training crawlers
+
+The theme ships `static/robots.txt`. Hugo copies a theme's static files into every site, so your built site has `/robots.txt` with no setup. You won't find the file in your own site's folder. It is added when the site is built.
+
+It does three things:
+
+- **Blocks nine crawlers that collect AI-training data:** GPTBot, ClaudeBot, anthropic-ai, Google-Extended, Applebot-Extended, CCBot, Bytespider, meta-externalagent and cohere-training-data-crawler.
+- **Allows everyone else,** including Google, Bing and the AI search crawlers, so your site can still be found and cited.
+- **States `Content-Usage: train-ai=n` for every crawler.** This line comes from an IETF draft that is still being written, so support varies.
+
+This is a request, not enforcement. A crawler that ignores `robots.txt` can still copy your content, and it cannot undo anything already collected. The crawler list also goes out of date. The community-maintained [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt) list is a good place to check for new names.
+
+**To turn it off or change it,** add your own `static/robots.txt` to your site. Your file replaces the theme's, so write the whole file, including any `Sitemap:` line you want. See [ADR-0009](docs/adr/0009-block-ai-training-crawlers-by-default.md).
 
 ### New pages
 
@@ -291,6 +306,7 @@ assets/starfield/
 ├── css/hud.css         # HUD layout components
 ├── js/sky.js           # home sky, backdrop, warp
 └── js/blog-sky.js      # the Blog sky
+static/robots.txt        # blocks AI-training crawlers; a site's own static/robots.txt replaces it
 ```
 
 ## Design decisions
