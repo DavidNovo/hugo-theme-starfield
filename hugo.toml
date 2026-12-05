@@ -3,11 +3,12 @@
 # JSON Feed: a feed of the blog posts as JSON, at /feed.json.
 # A theme cannot turn an output format on for a site, so each site adds
 # [outputs] home = ['html', 'rss', 'jsonfeed'] to enable it.
-[mediaTypes."application/feed+json"]
-  suffixes = ['json']
-
+#
+# It uses Hugo's built-in application/json type, not application/feed+json.
+# A second media type with the .json suffix stops resources.GetRemote from
+# recognising remote JSON (such as the GitHub API) in any site that uses the theme.
 [outputFormats.jsonfeed]
-  mediaType = 'application/feed+json'
+  mediaType = 'application/json'
   baseName = 'feed'
   rel = 'alternate'
   isPlainText = true
