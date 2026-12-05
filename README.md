@@ -12,7 +12,7 @@ A personal-site theme where the home page is an animated night sky. Each main pa
 - **Fonts:** Exo 2 for text and Michroma for titles and labels, both under the SIL Open Font License and self-hosted in `static/fonts/` (about 52 KB), so no requests go to font services. Extended-Latin files (accented letters for Esperanto and most European languages, about 45 KB) load only on pages that use those letters. Override `--font-stack` and `--font-display` in `custom.css` to change them.
 - **Readable:** every text colour meets WCAG AA contrast, code highlighting included.
 - **A Blog sky:** the Blog page is a second sky where each post is a star, grouped into constellations by shared tags. The dated list is one click away.
-- **Blog ready:** post pages, RSS, Open Graph and Twitter cards.
+- **Blog ready:** post pages, RSS, Open Graph and Twitter cards. A JSON Feed is available too, but your site has to turn it on. See [JSON Feed](#json-feed-optional).
 - **Private by default:** a `robots.txt` blocks AI-training crawlers, with no setup. Search engines and AI search tools are still allowed. See [Blocking AI-training crawlers](#blocking-ai-training-crawlers).
 
 ## Installation
@@ -167,6 +167,26 @@ This is a request, not enforcement. A crawler that ignores `robots.txt` can stil
 
 **To turn it off or change it,** add your own `static/robots.txt` to your site. Your file replaces the theme's, so write the whole file, including any `Sitemap:` line you want. See [ADR-0009](docs/adr/0009-block-ai-training-crawlers-by-default.md).
 
+### JSON Feed (optional)
+
+This section describes how to turn on the **JSON Feed**. It works differently from the RSS feed.
+
+- **RSS is on automatically.** Hugo builds `/index.xml` for every site, and the theme links to it in the page `<head>`. You do nothing.
+- **The JSON Feed is off until your site turns it on.** The theme supplies the template, but a theme can't switch on an output format for your site. Without the setting below, there is no `/feed.json`.
+
+The two feeds do the same job. They list your posts for feed readers and scripts, and the only difference is the file format: RSS is XML and JSON Feed is JSON. Most readers don't need both. The JSON Feed is easier for your own scripts to read.
+
+**To turn it on,** add this to your site's `hugo.toml`:
+
+```toml
+[outputs]
+  home = ['html', 'rss', 'jsonfeed']
+```
+
+Keep `'rss'` in the list. Setting `[outputs]` replaces Hugo's default list, so leaving `'rss'` out removes the RSS feed.
+
+The feed is at `/feed.json`. It lists your blog posts only, newest first, with the full text and tags of each post. The home page gets a `<link rel="alternate">` so feed readers can find it. Posts marked `draft = true` are left out of a normal build.
+
 ### New pages
 
 `hugo new content contact/index.md` (or `contact.md`) creates a draft page with its title taken from the file name ("Contact") and an empty `description`. Commented-out lines show how to use the HUD layout or make the page unlisted. The theme's `archetypes/default.md` does this; if your site has its own `archetypes/default.md` (`hugo new site` creates one), delete it so the theme's is used.
@@ -290,6 +310,7 @@ archetypes/default.md    # template for every other new page (TOML)
 layouts/
 ├── baseof.html          # page shell: sky backdrop, header, content, footer
 ├── home.html            # the sky
+├── home.jsonfeed.json   # the JSON Feed of blog posts (a site turns it on, see above)
 ├── single.html          # plain pages (About, Resume, Now)
 ├── list.html            # section, tag and other list pages
 ├── blog/list.html       # the Blog sky (posts as stars) and the dated list
@@ -307,6 +328,7 @@ assets/starfield/
 ├── js/sky.js           # home sky, backdrop, warp
 └── js/blog-sky.js      # the Blog sky
 static/robots.txt        # blocks AI-training crawlers; a site's own static/robots.txt replaces it
+hugo.toml                # defines the jsonfeed output format; sites enable it with [outputs]
 ```
 
 ## Design decisions

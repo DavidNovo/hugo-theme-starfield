@@ -3,6 +3,10 @@ title = "Amato Novurbano"
 locale = "en-us"
 theme = "hugo-theme-starfield"
 
+# Also publish the blog as a JSON Feed at /feed.json (the theme supplies the template).
+[outputs]
+  home = ["html", "rss", "jsonfeed"]
+
 # Class-based code highlighting, so the theme's Tokyo Night styles apply.
 [markup.highlight]
   noClasses = false
