@@ -14,6 +14,7 @@ A personal-site theme where the home page is an animated night sky. Each main pa
 - **A Blog sky:** the Blog page is a second sky where each post is a star, grouped into constellations by shared tags. The dated list is one click away.
 - **Blog ready:** post pages, RSS, Open Graph and Twitter cards. A JSON Feed is available too, but your site has to turn it on. See [JSON Feed](#json-feed-optional).
 - **Private by default:** a `robots.txt` blocks AI-training crawlers, with no setup. Search engines and AI search tools are still allowed. See [Blocking AI-training crawlers](#blocking-ai-training-crawlers).
+- **GitHub activity:** an optional shortcode shows your new repositories and latest commits on any page, fetched when the site is built. See [GitHub activity](#github-activity-optional).
 
 ## Installation
 
@@ -187,6 +188,32 @@ Keep `'rss'` in the list. Setting `[outputs]` replaces Hugo's default list, so l
 
 The feed is at `/feed.json`. It lists your blog posts only, newest first, with the full text and tags of each post. The home page gets a `<link rel="alternate">` so feed readers can find it. Posts marked `draft = true` are left out of a normal build.
 
+### GitHub activity (optional)
+
+The `github` shortcode lists your new GitHub repositories and your latest commits. Add it to any page, for example the Now page:
+
+```markdown
+{{< github user="DavidNovo" newRepoDays="14" commits="5" >}}
+```
+
+It shows up to two lists:
+
+- **New repositories:** your repositories created in the last `newRepoDays` days (default 14), each with its description and a link. Forks are left out.
+- **Recent commits:** your latest `commits` commits (default 5), newest first, each with its repository and date. They come from your three most recently pushed repositories. There is no date limit, because activity comes in bursts and a time window would often be empty.
+
+A list with nothing to show is left out, so the page never shows an empty heading.
+
+**How it works.** The site fetches the data from GitHub's public API when you build it. Visitors' browsers never contact GitHub, and the page needs no JavaScript. This means:
+
+- **The lists are only as fresh as your last build.**
+- **No login is used.** Only public data appears, and GitHub allows 60 requests an hour per internet address. A build needs up to four. Hugo asks at most once a day: it keeps GitHub's replies in its cache folder and the shortcode includes the date in the cache key.
+- **If GitHub can't be reached,** or won't list a repository's commits, the build prints a warning, leaves out what it couldn't fetch and still finishes.
+- **A token is not supported.** Never put one in `hugo.toml` or a page.
+
+A site that doesn't use the shortcode makes no request to GitHub. See [ADR-0010](docs/adr/0010-github-activity-is-fetched-at-build-time.md).
+
+Don't add another media type with the `.json` suffix to your site. Hugo then can't recognise JSON it fetches from the web, and the shortcode stops working.
+
 ### New pages
 
 `hugo new content contact/index.md` (or `contact.md`) creates a draft page with its title taken from the file name ("Contact") and an empty `description`. Commented-out lines show how to use the HUD layout or make the page unlisted. The theme's `archetypes/default.md` does this; if your site has its own `archetypes/default.md` (`hugo new site` creates one), delete it so the theme's is used.
@@ -319,6 +346,7 @@ layouts/
 ├── archives.html        # archive by year (layout = 'archives')
 ├── 404.html
 ├── _markup/             # render hooks: headings, links, images, tables
+├── _shortcodes/         # github: new repositories and recent commits, fetched at build time
 └── _partials/           # head, header (hook), skybar, footer, favicon, scripts, post-sky,
                          # stars (the home sky's stars), page-title (title fallback)
 assets/starfield/
