@@ -1,0 +1,49 @@
+{{- /* GitHub activity, fetched when the site is built (no JavaScript, and the visitor's browser never contacts GitHub).
+       Usage: {{< github user="DavidNovo" newRepoDays="14" commits="5" >}}
+       Shows your repos created in the last newRepoDays days, then your latest commits across your three most recently pushed repos. A section with nothing to show is left out.
+       The cache key includes today's date, so Hugo asks GitHub at most once a day. If GitHub cannot be reached, the build prints a warning and the sections are left out. */ -}}
+{{- $user := .Get "user" -}}
+{{- $days := int (.Get "newRepoDays" | default 14) -}}
+{{- $nCommits := int (.Get "commits" | default 5) -}}
+{{- $day := now.Format "2006-01-02" -}}
+{{- $headers := dict "Accept" "application/vnd.github+json" -}}
+{{- $repos := slice -}}
+{{- $url := printf "https://api.github.com/users/%s/repos?sort=pushed&per_page=30" $user -}}
+{{- with try (resources.GetRemote $url (dict "headers" $headers "timeout" "10s" "key" (print $url $day | md5))) -}}
+  {{- with .Err -}}{{ warnf "github shortcode: %s" . }}
+  {{- else with .Value -}}
+    {{- range (. | transform.Unmarshal) -}}{{- if not .fork }}{{ $repos = $repos | append . }}{{ end -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $cutoff := now.AddDate 0 0 (sub 0 $days) -}}
+{{- $new := slice -}}
+{{- range $repos -}}{{- if (time.AsTime .created_at).After $cutoff }}{{ $new = $new | append . }}{{ end -}}{{- end -}}
+{{- if $new }}
+<h2>New repositories</h2>
+<ul>
+{{- range sort $new "created_at" "desc" }}
+  <li><a href="{{ .html_url }}">{{ .name }}</a>{{ with .description }}: {{ . }}{{ end }} <small>(created {{ .created_at | time.AsTime | time.Format "2 Jan 2006" }})</small></li>
+{{- end }}
+</ul>
+{{- end }}
+{{- $commits := slice -}}
+{{- range first 3 $repos -}}
+  {{- $repo := . -}}
+  {{- $curl := printf "https://api.github.com/repos/%s/commits?per_page=%d" $repo.full_name $nCommits -}}
+  {{- with try (resources.GetRemote $curl (dict "headers" $headers "timeout" "10s" "key" (print $curl $day | md5))) -}}
+    {{- with .Err -}}{{ warnf "github shortcode: %s" . }}
+    {{- else with .Value -}}
+      {{- range (. | transform.Unmarshal) -}}
+        {{- $commits = $commits | append (dict "repo" $repo.name "url" .html_url "date" .commit.author.date "message" (index (split .commit.message "\n") 0)) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $commits }}
+<h2>Recent commits</h2>
+<ul>
+{{- range first $nCommits (sort $commits "date" "desc") }}
+  <li><a href="{{ .url }}">{{ .message }}</a> <small>in {{ .repo }}, {{ .date | time.AsTime | time.Format "2 Jan 2006" }}</small></li>
+{{- end }}
+</ul>
+{{- end }}
