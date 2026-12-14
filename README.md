@@ -199,7 +199,7 @@ The `github` shortcode lists your new GitHub repositories and your latest commit
 It shows up to two lists:
 
 - **New repositories:** your repositories created in the last `newRepoDays` days (default 14), each with its description and a link. Forks are left out.
-- **Recent commits:** your latest `commits` commits (default 5), newest first, each with its repository and date. They come from your three most recently pushed repositories. There is no date limit, because activity comes in bursts and a time window would often be empty.
+- **Recent commits:** your latest `commits` commits (default 5), newest first, each with its repository and date. They come from your three most recently pushed repositories that have commits (empty ones are skipped). There is no date limit, because activity comes in bursts and a time window would often be empty.
 
 A list with nothing to show is left out, so the page never shows an empty heading.
 

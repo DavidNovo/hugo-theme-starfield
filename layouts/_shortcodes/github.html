@@ -27,7 +27,8 @@
 </ul>
 {{- end }}
 {{- $commits := slice -}}
-{{- range first 3 $repos -}}
+{{- /* Skip empty repos (size 0): GitHub answers 409 Conflict for their commit list. */ -}}
+{{- range first 3 (where $repos "size" "gt" 0) -}}
   {{- $repo := . -}}
   {{- $curl := printf "https://api.github.com/repos/%s/commits?per_page=%d" $repo.full_name $nCommits -}}
   {{- with try (resources.GetRemote $curl (dict "headers" $headers "timeout" "10s" "key" (print $curl $day | md5))) -}}
