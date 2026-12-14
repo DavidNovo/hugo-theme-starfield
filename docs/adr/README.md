@@ -15,4 +15,5 @@ Each record is a numbered Markdown file, `NNNN-short-title.md`, using the format
 | [0007](0007-stars-come-from-the-main-menu.md) | The home sky's stars come from Hugo's main menu | Accepted | 2026-12-01 |
 | [0008](0008-unlisted-pages-use-hugo-build-options.md) | Unlisted pages use Hugo's build options, not a theme flag | Accepted | 2026-12-01 |
 | [0009](0009-block-ai-training-crawlers-by-default.md) | The theme blocks AI-training crawlers by default, with a static robots.txt | Accepted | 2026-12-04 |
-| [0010](0010-github-activity-is-fetched-at-build-time.md) | GitHub activity is fetched at build time by a shortcode | Accepted | 2026-12-04 |
+| [0010](0010-github-activity-is-fetched-at-build-time.md) | GitHub activity is fetched at build time by a shortcode | Accepted, amended by [0011](0011-github-shortcode-skips-empty-repositories.md) | 2026-12-04 |
+| [0011](0011-github-shortcode-skips-empty-repositories.md) | The github shortcode skips empty repositories | Accepted | 2026-12-14 |

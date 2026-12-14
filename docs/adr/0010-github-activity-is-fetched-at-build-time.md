@@ -1,6 +1,6 @@
 # ADR-0010: GitHub activity is fetched at build time by a shortcode
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by [ADR-0011](0011-github-shortcode-skips-empty-repositories.md)
 - **Date:** 2026-12-04
 
 ## Context
